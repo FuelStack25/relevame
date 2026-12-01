@@ -124,7 +124,8 @@ function aplicarPropuesta() {
   guardarCambios();
 
   const texto = (cambios.length === 1 ? "Se asignó 1 relevo." : `Se asignaron ${cambios.length} relevos.`) +
-    (noSePudo ? ` ${noSePudo} ya no se pudo asignar: revísalo a mano.` : "");
+    (noSePudo === 1 ? " 1 ya no se pudo asignar: revísalo a mano."
+      : noSePudo > 1 ? ` ${noSePudo} ya no se pudieron asignar: revísalos a mano.` : "");
   avisar(texto, {
     tipo: noSePudo ? "error" : "ok",
     duracion: 9000,

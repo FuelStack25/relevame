@@ -7,7 +7,7 @@
    VERSION para que los usuarios reciban la versión nueva.
    ========================================================== */
 
-const VERSION = "relevame-v12";
+const VERSION = "relevame-v13";
 
 const ARCHIVOS = [
   "./",
@@ -61,6 +61,7 @@ self.addEventListener("activate", evento => {
 // si no hay conexión, usa la copia guardada.
 self.addEventListener("fetch", evento => {
   if (evento.request.method !== "GET") return;
+  if (new URL(evento.request.url).pathname.includes("/api/")) return; // la IA siempre en vivo, nunca de la caché
   evento.respondWith(
     fetch(evento.request)
       .then(respuesta => {

@@ -32,7 +32,7 @@ function pintarReportes() {
           <label for="reporte-mes">Mes</label>
           <input id="reporte-mes" type="month" value="${mes}">
         </div>
-        <button class="boton boton--borde" type="button" id="boton-excel">${icono("i-descargar")} Descargar Excel</button>
+        <button class="boton boton--borde" type="button" id="boton-excel-mes">${icono("i-descargar")} Descargar Excel</button>
         <button class="boton boton--principal" type="button" id="boton-pdf">${icono("i-descargar")} Descargar PDF</button>
       </div>
     </div>
@@ -189,7 +189,7 @@ function graficaSemanas(mes) {
       const h = s[estado] * escala;
       if (h > 0) {
         y -= h;
-        barras += `<rect class="barra barra--${estado}" x="${x}" y="${y}" width="${anchoBarra}" height="${h}"><title>${ESTADOS[estado].texto}: ${s[estado]}</title></rect>`;
+        barras += `<rect class="grafica__barra grafica__barra--${estado}" x="${x}" y="${y}" width="${anchoBarra}" height="${h}"><title>${ESTADOS[estado].texto}: ${s[estado]}</title></rect>`;
       }
     }
     barras += `<text class="grafica__valor" x="${x + anchoBarra / 2}" y="${y - 6}" text-anchor="middle">${s.total}</text>`;
@@ -369,7 +369,7 @@ function prepararReportes() {
     }
   });
   vista.addEventListener("click", async evento => {
-    if (evento.target.closest("#boton-excel")) return descargarExcelMes(Reporte.mes);
+    if (evento.target.closest("#boton-excel-mes")) return descargarExcelMes(Reporte.mes);
     const pdf = evento.target.closest("#boton-pdf");
     if (pdf && !pdf.disabled) {
       // La primera vez se cargan las librerías del PDF: se avisa mientras tanto

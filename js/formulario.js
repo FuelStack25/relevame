@@ -343,6 +343,11 @@ function alGuardar(evento) {
 
   if (Formulario.editandoId) {
     const i = datos.relevos.findIndex(r => r.id === Formulario.editandoId);
+    if (i === -1) { // lo borraron mientras se editaba (por ejemplo, en otra pestaña)
+      $("dialogo-relevo").close();
+      avisar("Ese relevo ya no existe; no se guardaron los cambios.", { tipo: "error", duracion: 6000 });
+      return;
+    }
     datos.relevos[i] = { ...datos.relevos[i], ...valores };
   } else {
     datos.relevos.push({ id: nuevoId(), creadoEn: new Date().toISOString(), ...valores });
@@ -394,7 +399,7 @@ function pintarSugerencias() {
 
   caja.innerHTML = `
     <p class="sugerencias__nota">
-      ${libres.length ? `${libres.length} personas pueden cubrir. Primero quienes han cubierto menos este mes. Toca un nombre para elegirlo, o ${icono("i-mensaje", "icono")} para pedírselo por WhatsApp.` : "Nadie del equipo está libre en ese horario."}
+      ${libres.length ? `${libres.length === 1 ? "1 persona puede" : `${libres.length} personas pueden`} cubrir. Primero quienes han cubierto menos este mes. Toca un nombre para elegirlo, o ${icono("i-mensaje", "icono")} para pedírselo por WhatsApp.` : "Nadie del equipo está libre en ese horario."}
     </p>
     <ul class="sugerencias__libres">${libres.slice(0, 6).map(fila).join("")}</ul>
     ${libres.length > 6 ? `<details class="sugerencias__mas"><summary>Ver ${libres.length - 6} más</summary><ul class="sugerencias__libres">${libres.slice(6).map(fila).join("")}</ul></details>` : ""}

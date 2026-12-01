@@ -103,7 +103,7 @@ function buscarFechaDicha(texto, hoy) {
     const mes = MESES_NORM.indexOf(conMes[2]);
     let fecha = new Date(base.getFullYear(), mes, dia);
     if (fecha < new Date(base.getFullYear(), base.getMonth() - 2, 1)) fecha = new Date(base.getFullYear() + 1, mes, dia);
-    return aISO(fecha);
+    return fecha.getDate() === dia ? aISO(fecha) : null; // "31 de febrero" no existe
   }
   if (/\bpasado manana\b/.test(t)) return sumarDias(hoy, 2);
   const dia = t.match(new RegExp(`\\b(${DIAS_NORM.join("|")})\\b`));
@@ -117,9 +117,10 @@ function buscarFechaDicha(texto, hoy) {
   if (/\bhoy\b/.test(t)) return hoy;
   const soloDia = t.match(/\bel (\d{1,2})\b/);
   if (soloDia) {
-    let fecha = new Date(base.getFullYear(), base.getMonth(), Number(soloDia[1]));
-    if (fecha < base) fecha = new Date(base.getFullYear(), base.getMonth() + 1, Number(soloDia[1]));
-    return aISO(fecha);
+    const n = Number(soloDia[1]);
+    let fecha = new Date(base.getFullYear(), base.getMonth(), n);
+    if (fecha < base || fecha.getDate() !== n) fecha = new Date(base.getFullYear(), base.getMonth() + 1, n);
+    return fecha.getDate() === n ? aISO(fecha) : null; // "el 31" en un mes de 30 días
   }
   return null;
 }
@@ -228,8 +229,8 @@ async function entenderConIA(texto) {
   if (!respuesta.ok) throw new Error(json.error || `Error ${respuesta.status}`);
   return {
     programaId: json.programaId || "",
-    fecha: json.fecha || hoy,
-    fechaDicha: Boolean(json.fecha),
+    fecha: /^\d{4}-\d{2}-\d{2}$/.test(json.fecha) ? json.fecha : hoy,
+    fechaDicha: /^\d{4}-\d{2}-\d{2}$/.test(json.fecha),
     titularId: json.titularId || "",
     relevoId: json.relevoId || "",
     motivo: json.motivo || "",
@@ -346,11 +347,13 @@ async function entenderTexto(texto) {
       resultado = await entenderConIA(dicho);
       origen = "ia";
     } catch (e) {
-      fallaIA = e.name === "TimeoutError" ? "La IA tardó demasiado" : e.message;
+      fallaIA = e.name === "TimeoutError" ? "La IA tardó demasiado"
+        : e.name === "TypeError" ? "Sin conexión con la IA" : e.message;
     }
     boton.disabled = false;
   }
-  if (!document.getElementById("dialogo-relevo").open) return; // se cerró mientras tanto
+  // Se cerró mientras tanto, o ahora se está editando otro relevo (ahí no hay dictado)
+  if (!document.getElementById("dialogo-relevo").open || document.getElementById("dictado").hidden) return;
   if (!resultado) resultado = entenderDictado(datos, dicho);
   aplicarDictado(dicho, resultado, origen, fallaIA);
 }

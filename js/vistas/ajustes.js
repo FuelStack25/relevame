@@ -409,7 +409,7 @@ async function quitarPrograma(id) {
   const ok = await confirmar({
     titulo: `¿Quitar «${programa.nombre}»?`,
     mensaje: usados
-      ? `<p>Tiene ${usados} relevos en la bitácora, así que <strong>no se borra</strong>: queda como retirado. Sale de la parrilla, pero su historial se conserva.</p>`
+      ? `<p>Tiene ${usados === 1 ? "1 relevo" : `${usados} relevos`} en la bitácora, así que <strong>no se borra</strong>: queda como retirado. Sale de la parrilla, pero su historial se conserva.</p>`
       : `<p>No tiene relevos registrados, así que se borrará.</p>`,
     textoAceptar: "Sí, quitar",
   });
@@ -443,21 +443,25 @@ function descargarCopia() {
 function restaurarCopia(archivo) {
   const lector = new FileReader();
   lector.onload = async () => {
-    let nuevos;
+    let limpio = null;
     try {
       const contenido = JSON.parse(lector.result);
-      nuevos = contenido.datos || contenido; // acepta la copia completa o solo los datos
+      limpio = Almacen.limpiar((contenido && contenido.datos) || contenido); // acepta la copia completa o solo los datos
     } catch {
-      nuevos = null;
+      limpio = null;
     }
-    if (!Almacen.esValido(nuevos)) {
+    if (!limpio) {
       avisar("Ese archivo no es una copia de seguridad de la bitácora.", { tipo: "error" });
       return;
     }
+    const nuevos = limpio.datos;
+    const aviso = limpio.omitidos
+      ? `<p>Se omitirán <strong>${limpio.omitidos} registros dañados</strong> que no tienen el formato correcto.</p>`
+      : "";
     const ok = await confirmar({
       titulo: "¿Restaurar esta copia?",
       mensaje: `<p>La copia tiene <strong>${nuevos.relevos.length} relevos</strong>, ${nuevos.presentadores.length} presentadores y ${nuevos.programas.length} programas.</p>
-                <p>Reemplazará todo lo que hay ahora en este navegador.</p>`,
+                ${aviso}<p>Reemplazará todo lo que hay ahora en este navegador.</p>`,
       textoAceptar: "Sí, restaurar",
     });
     if (!ok) return;
@@ -483,7 +487,7 @@ async function cargarEjemplo() {
 async function borrarSoloRelevos() {
   const ok = await confirmar({
     titulo: "¿Borrar todos los relevos?",
-    mensaje: `<p>Se borrarán los <strong>${datos.relevos.length} relevos</strong>. El equipo y los programas se conservan.</p>`,
+    mensaje: `<p>Se ${datos.relevos.length === 1 ? "borrará <strong>1 relevo</strong>" : `borrarán los <strong>${datos.relevos.length} relevos</strong>`}. El equipo y los programas se conservan.</p>`,
     textoAceptar: "Sí, borrar relevos",
     palabra: "BORRAR",
   });

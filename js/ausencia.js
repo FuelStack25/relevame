@@ -120,5 +120,7 @@ function guardarAusencia() {
   Filtros.estado = "pendiente";
   guardarCambios();
   location.hash = "#bitacora";
-  avisar(`Se crearon ${nuevos.length} relevos pendientes para ${nombrePersona(datos, a.personaId)}.`);
+  avisar(nuevos.length === 1
+    ? `Se creó 1 relevo pendiente para ${nombrePersona(datos, a.personaId)}.`
+    : `Se crearon ${nuevos.length} relevos pendientes para ${nombrePersona(datos, a.personaId)}.`);
 }

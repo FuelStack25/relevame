@@ -33,21 +33,31 @@ const ACCIONES_ASISTENTE = {
   "ir-ajustes":          { texto: "Ir a Ajustes",      generica: true, pantalla: "ajustes",  hacer: () => irA("ajustes", "titulo-ajustes") },
   "agregar-presentador": { texto: "Agregar presentador",          pantalla: "ajustes",  hacer: () => irA("ajustes", "nueva-persona") },
   "pegar-presentadores": { texto: "Pegar lista de presentadores", pantalla: "ajustes",  hacer: () => { Ajustes.abrirPegar = true; irA("ajustes", "pegar-personas"); } },
-  "agregar-programa":    { texto: "Agregar programa",             pantalla: "ajustes",  hacer: () => abrirPrograma() },
+  "agregar-programa":    { texto: "Agregar programa",             hacer: agregarProgramaDesdeAsistente },
   "registrar-relevo":    { texto: "Registrar relevo",             hacer: () => abrirFormulario() },
   "registrar-ausencia":  { texto: "Registrar ausencia",           hacer: () => abrirAusencia() },
-  "proponer-relevos":    { texto: "Proponer quién cubre",         pantalla: "hoy",      hacer: () => abrirResolver() },
+  "proponer-relevos":    { texto: "Proponer quién cubre",         hacer: () => abrirResolver() },
   "modo-cabina":         { texto: "Abrir modo cabina",            hacer: () => abrirCabina() },
   "descargar-pdf":       { texto: "Descargar PDF",                pantalla: "reportes", hacer: () => irA("reportes", "boton-pdf") },
-  "descargar-excel":     { texto: "Descargar Excel",              pantalla: "reportes", hacer: () => irA("reportes", "boton-excel") },
+  "descargar-excel":     { texto: "Descargar Excel",              pantalla: "reportes", hacer: () => irA("reportes", "boton-excel-mes") },
   "exportar-bitacora":   { texto: "Exportar la bitácora a Excel", pantalla: "bitacora", hacer: () => irA("bitacora", "boton-excel") },
   "copia-seguridad":     { texto: "Copia de seguridad",           pantalla: "ajustes",  hacer: () => irA("ajustes", "boton-copia") },
   "ver-guia":            { texto: "Ver la guía",                  hacer: () => abrirGuia() },
 };
 
+/** Un programa necesita un titular: sin presentadores activos se manda primero a agregarlos. */
+function agregarProgramaDesdeAsistente() {
+  if (!datos.presentadores.some(p => p.activo)) {
+    avisar("Primero agrega al menos un presentador; después podrás crear el programa.", { tipo: "error", duracion: 6000 });
+    irA("ajustes", "nueva-persona");
+    return;
+  }
+  abrirPrograma();
+}
+
 /** Ordena las acciones sugeridas: primero las específicas; quita "Ir a X" si ya hay una de esa pantalla. */
 function accionesParaMostrar(ids) {
-  const validas = [...new Set((ids || []).filter(id => ACCIONES_ASISTENTE[id]))];
+  const validas = [...new Set((ids || []).filter(id => Object.prototype.hasOwnProperty.call(ACCIONES_ASISTENTE, id)))];
   const especificas = validas.filter(id => !ACCIONES_ASISTENTE[id].generica);
   const pantallasCubiertas = new Set(especificas.map(id => ACCIONES_ASISTENTE[id].pantalla).filter(Boolean));
   const genericas = validas.filter(id => ACCIONES_ASISTENTE[id].generica && !pantallasCubiertas.has(ACCIONES_ASISTENTE[id].pantalla));
@@ -228,6 +238,7 @@ async function preguntar(texto) {
   if (!pregunta || Asistente.esperando) return;
   document.getElementById("asistente-texto").value = "";
   Asistente.mensajes.push({ rol: "usuario", texto: pregunta });
+  const conversacion = Asistente.mensajes; // "Nueva conversación" la reemplaza por otra
   Asistente.esperando = true;
   pintarAsistente();
 
@@ -243,11 +254,14 @@ async function preguntar(texto) {
     });
     const json = await respuesta.json().catch(() => ({}));
     if (!respuesta.ok) throw new Error(json.error || "No se pudo consultar la IA.");
-    Asistente.mensajes.push({ rol: "asistente", texto: json.respuesta, acciones: Array.isArray(json.acciones) ? json.acciones : [] });
+    if (typeof json.respuesta !== "string" || !json.respuesta.trim()) throw new Error("La IA no dio una respuesta. Intenta de nuevo.");
+    conversacion.push({ rol: "asistente", texto: json.respuesta, acciones: Array.isArray(json.acciones) ? json.acciones : [] });
   } catch (e) {
-    Asistente.mensajes.push({
+    conversacion.push({
       rol: "asistente", error: true,
-      texto: e.name === "TimeoutError" ? "La IA tardó demasiado en responder. Intenta de nuevo." : e.message,
+      texto: e.name === "TimeoutError" ? "La IA tardó demasiado en responder. Intenta de nuevo."
+        : e.name === "TypeError" ? "No hay conexión con el servidor. Revisa internet e intenta de nuevo."
+        : e.message,
     });
   }
   Asistente.esperando = false;

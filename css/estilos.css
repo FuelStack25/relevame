@@ -1071,10 +1071,10 @@ body.con-cabina { overflow: hidden; }
 .grafica__base { stroke: var(--borde-fuerte); stroke-width: 1; }
 .grafica__valor { font-family: var(--mono); font-size: 13px; font-weight: 600; fill: var(--texto); }
 .grafica__eje { font-family: var(--mono); font-size: 11px; fill: var(--texto-suave); }
-.barra--cubierto { fill: var(--cub-solido); }
-.barra--pendiente { fill: var(--pend-solido); }
-.barra--sin-cubrir { fill: var(--sin-solido); }
-.barra + .barra { stroke: var(--superficie); stroke-width: 1; }
+.grafica__barra--cubierto { fill: var(--cub-solido); }
+.grafica__barra--pendiente { fill: var(--pend-solido); }
+.grafica__barra--sin-cubrir { fill: var(--sin-solido); }
+.grafica__barra + .grafica__barra { stroke: var(--superficie); stroke-width: 1; }
 
 .detalles-datos { margin-top: var(--e3); font-size: 14px; }
 .detalles-datos summary { cursor: pointer; font-weight: 600; color: var(--texto-suave); padding: var(--e1) 0; }

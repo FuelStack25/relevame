@@ -44,21 +44,29 @@ function mostrarVista({ enfocar = false } = {}) {
     window.scrollTo(0, 0);
     // Si se llegó con irA(), el foco va al elemento pedido; si no, al título
     // de la pantalla (útil con teclado y lector de pantalla)
-    const destino = enfocarAlMostrar && document.getElementById(enfocarAlMostrar);
+    // Se busca dentro de la pantalla activa (las demás siguen en la página, ocultas)
+    const destino = enfocarAlMostrar &&
+      document.getElementById(`vista-${activa}`).querySelector(`#${CSS.escape(enfocarAlMostrar)}`);
     enfocarAlMostrar = null;
+    const titulo = document.getElementById(`titulo-${activa}`);
     if (destino) {
       // Un título no recibe el foco a menos que se le permita
       if (!destino.matches("a[href], button, input, select, textarea, [tabindex]")) destino.setAttribute("tabindex", "-1");
       destino.scrollIntoView({ block: "center" });
       destino.focus({ preventScroll: true });
+      // Si no pudo recibir el foco (por ejemplo, un botón desactivado), el foco va al título
+      if (document.activeElement !== destino && titulo) {
+        titulo.setAttribute("tabindex", "-1");
+        titulo.focus({ preventScroll: true });
+      }
       // Se resalta un momento para que se vea a dónde llegó (por ejemplo, desde el asistente)
-      destino.classList.remove("destacado");
+      clearTimeout(temporizadorDestacado);
+      document.querySelectorAll(".destacado").forEach(el => el.classList.remove("destacado"));
       void destino.offsetWidth; // reinicia la animación si ya la tenía
       destino.classList.add("destacado");
-      setTimeout(() => destino.classList.remove("destacado"), 2600);
+      temporizadorDestacado = setTimeout(() => destino.classList.remove("destacado"), 2600);
       return;
     }
-    const titulo = document.getElementById(`titulo-${activa}`);
     if (titulo) {
       titulo.setAttribute("tabindex", "-1");
       titulo.focus({ preventScroll: true });
@@ -67,6 +75,7 @@ function mostrarVista({ enfocar = false } = {}) {
 }
 
 let enfocarAlMostrar = null; // id del elemento a enfocar al llegar con irA()
+let temporizadorDestacado = null; // para no cortar el resalte si se llega dos veces seguidas
 
 /** Va a una pantalla y deja el foco en un elemento concreto de ella. */
 function irA(vista, idEnfocar = null) {

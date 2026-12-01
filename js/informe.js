@@ -215,7 +215,13 @@ async function descargarPDFMes(mes) {
     return;
   }
   const d = datosInforme(mes);
-  crearPDFMes(d).save(`reporte-relevos-${d.nombreMes.replace(/ de /g, "-")}.pdf`);
+  try {
+    crearPDFMes(d).save(`reporte-relevos-${d.nombreMes.replace(/ de /g, "-")}.pdf`);
+  } catch (e) {
+    console.error(e);
+    avisar("No se pudo crear el PDF. Prueba con el Excel o inténtalo de nuevo.", { tipo: "error" });
+    return;
+  }
   avisar("Se descargó el reporte en PDF.");
 }
 
@@ -362,9 +368,10 @@ function crearPDFMes(d) {
       },
     );
     letra(8, "normal", PDF.suave);
+    y -= 5; // la nota va pegada a la tabla
     espacio(6);
-    doc.text("Saldo del mes = relevos que hizo - veces que lo relevaron. Positivo: cubrió más de lo que le cubrieron.", M, y - 5);
-    y += 4;
+    doc.text("Saldo del mes = relevos que hizo - veces que lo relevaron. Positivo: cubrió más de lo que le cubrieron.", M, y);
+    y += 9;
   }
 
   /* 5. Detalle completo (sigue en la misma página si cabe el título y unas filas) */
